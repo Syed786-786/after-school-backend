@@ -2,7 +2,7 @@ import { MongoClient } from 'mongodb'
 
 let client
 
-export function getDatabase() {
+export function getMongoClient() {
   if (!client) {
     const uri = process.env.MONGODB_URI
     if (!uri) {
@@ -12,8 +12,12 @@ export function getDatabase() {
     client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 })
   }
 
+  return client
+}
+
+export function getDatabase() {
   const databaseName = process.env.MONGODB_DB || 'cst3144_after_school'
-  return client.db(databaseName)
+  return getMongoClient().db(databaseName)
 }
 
 export async function closeDatabase() {

@@ -23,6 +23,28 @@ Copy `.env.example` to `.env` and set `MONGODB_URI` to your Atlas connection str
 - `GET /images/art-and-design.webp` serves a file from `images/`. A missing image returns HTTP 404.
 - `middleware/logger.js` prints the method, path, and status of each completed request.
 
+## Checkout requests
+
+| Request | What it does |
+| --- | --- |
+| `POST /orders` | Saves a pending order with the name, phone, lesson IDs, and quantities. Returns an `orderId`. |
+| `PUT /lessons` | Takes the `orderId` and confirms the order in a MongoDB transaction. It saves every new space value and the confirmed status together. |
+| `PUT /lessons/:lessonId` | Sets any supplied lesson fields directly. For example, send `{"space": 7, "price": 25}` to `/lessons/art-and-design`. |
+
+To create an order in Postman, send this JSON to `POST /orders`.
+
+```json
+{
+  "name": "Taylor",
+  "phone": "0123456789",
+  "items": [
+    { "lessonId": "art-and-design", "quantity": 2 }
+  ]
+}
+```
+
+Copy the returned `orderId` and send it as `{"orderId": "the-returned-id"}` to `PUT /lessons`. A retry with the same order ID reuses the stored order. The lesson update returns HTTP 409 if any item has fewer spaces than the order needs.
+
 ## Lesson image sources
 
 The images illustrate the subjects. They are cropped and resized from photos under the [Pexels license](https://www.pexels.com/license/).

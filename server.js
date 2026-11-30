@@ -1,13 +1,17 @@
 import { fileURLToPath } from 'node:url'
 import express from 'express'
+import { cors } from './middleware/cors.js'
 import { logger } from './middleware/logger.js'
 import lessons from './routes/lessons.js'
+import orders from './routes/orders.js'
 
 const app = express()
 const port = Number(process.env.PORT || 3000)
 const imagesDirectory = fileURLToPath(new URL('./images/', import.meta.url))
 
 app.use(logger)
+app.use(cors)
+app.use(express.json())
 
 app.use('/images', express.static(imagesDirectory))
 app.use('/images', (request, response) => {
@@ -15,6 +19,7 @@ app.use('/images', (request, response) => {
 })
 
 app.use('/lessons', lessons)
+app.use('/orders', orders)
 
 app.get('/health', (request, response) => {
   response.json({ status: 'ok' })
