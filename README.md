@@ -45,6 +45,12 @@ To create an order in Postman, send this JSON to `POST /orders`.
 
 Copy the returned `orderId` and send it as `{"orderId": "the-returned-id"}` to `PUT /lessons`. A retry with the same order ID reuses the stored order. The lesson update returns HTTP 409 if any item has fewer spaces than the order needs.
 
+## Render and Postman
+
+Create a Render Node web service from this repo's `main` branch. Include your student number in the service name. Use `npm ci` as the build command and `npm start` as the start command. Set `MONGODB_URI` and `MONGODB_DB=cst3144_after_school` in Render's environment settings. Render supplies the port. Check `/health` first, then `/lessons`.
+
+Import `postman/after-school.postman_collection.json` in Postman. Its `baseUrl` variable starts at `http://localhost:3000`. Change it to the Render address for the hosted demo. For Confirm order, copy the ID returned by Save order into the `orderId` variable first.
+
 ## Lesson image sources
 
 The images illustrate the subjects. They are cropped and resized from photos under the [Pexels license](https://www.pexels.com/license/).

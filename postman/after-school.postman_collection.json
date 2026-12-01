@@ -1,0 +1,67 @@
+{
+  "info": {
+    "name": "After School Coursework API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "orderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "Get all lessons",
+      "request": { "method": "GET", "url": "{{baseUrl}}/lessons" }
+    },
+    {
+      "name": "Save order",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Taylor\",\n  \"phone\": \"0123456789\",\n  \"items\": [{ \"lessonId\": \"art-and-design\", \"quantity\": 1 }]\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "Confirm order",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/lessons",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"orderId\": \"{{orderId}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "Set exact lesson spaces",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/lessons/art-and-design",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"space\": 4\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "Load lesson image",
+      "request": { "method": "GET", "url": "{{baseUrl}}/images/art-and-design.webp" }
+    },
+    {
+      "name": "Show missing image error",
+      "request": { "method": "GET", "url": "{{baseUrl}}/images/missing.webp" }
+    }
+  ]
+}
