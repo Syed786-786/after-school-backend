@@ -16,8 +16,16 @@ const lessonFields = {
 
 router.get('/', async (request, response) => {
   try {
+    const search = typeof request.query.search === 'string'
+      ? request.query.search.trim().toLowerCase()
+      : ''
     const lessons = await getDatabase().collection('lesson').find().toArray()
-    response.json(lessons)
+    const matchingLessons = lessons.filter((lesson) => {
+      const values = [lesson.topic, lesson.location, lesson.price, lesson.space]
+      return values.some((value) => String(value).toLowerCase().includes(search))
+    })
+
+    response.json(matchingLessons)
   } catch (error) {
     console.error('Could not read lessons from Atlas:', error.codeName || error.name)
     response.status(503).json({ error: 'Lessons are temporarily unavailable.' })
