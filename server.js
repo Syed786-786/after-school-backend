@@ -4,6 +4,7 @@ import { cors } from './middleware/cors.js'
 import { logger } from './middleware/logger.js'
 import lessons from './routes/lessons.js'
 import orders from './routes/orders.js'
+import teachers from './routes/teachers.js'
 
 const app = express()
 const port = Number(process.env.PORT || 3000)
@@ -20,6 +21,7 @@ app.use('/images', (request, response) => {
 
 app.use('/lessons', lessons)
 app.use('/orders', orders)
+app.use('/teachers', teachers)
 
 app.get('/health', (request, response) => {
   response.json({ status: 'ok' })

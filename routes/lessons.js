@@ -10,6 +10,7 @@ const lessonFields = {
   topic: isText,
   location: isText,
   image: isText,
+  teacherId: isText,
   price: (value) => Number.isFinite(value) && value >= 0,
   space: (value) => Number.isSafeInteger(value) && value >= 0,
 }
@@ -19,7 +20,9 @@ router.get('/', async (request, response) => {
     const search = typeof request.query.search === 'string'
       ? request.query.search.trim().toLowerCase()
       : ''
-    const lessons = await getDatabase().collection('lesson').find().toArray()
+    const teacherId = typeof request.query.teacherId === 'string' ? request.query.teacherId.trim() : ''
+    const filter = teacherId ? { teacherId } : {}
+    const lessons = await getDatabase().collection('lesson').find(filter).toArray()
     const matchingLessons = lessons.filter((lesson) => {
       const values = [lesson.topic, lesson.location, lesson.price, lesson.space]
       return values.some((value) => String(value).toLowerCase().includes(search))
@@ -59,12 +62,21 @@ router.put('/:lessonId', async (request, response) => {
   const validFields = fields.every(([key, value]) => Object.hasOwn(lessonFields, key) && lessonFields[key](value))
 
   if (fields.length === 0 || !validFields) {
-    response.status(400).json({ error: 'Provide valid topic, location, image, price, or space fields.' })
+    response.status(400).json({ error: 'Provide valid topic, location, image, teacherId, price, or space fields.' })
     return
   }
 
   try {
-    const result = await getDatabase().collection('lesson').updateOne(
+    const database = getDatabase()
+    if (changes.teacherId) {
+      const teacher = await database.collection('teacher').findOne({ _id: changes.teacherId })
+      if (!teacher) {
+        response.status(400).json({ error: 'Teacher not found.' })
+        return
+      }
+    }
+
+    const result = await database.collection('lesson').updateOne(
       { _id: request.params.lessonId },
       { $set: changes },
     )
