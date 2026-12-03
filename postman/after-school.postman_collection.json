@@ -17,6 +17,22 @@
       "request": { "method": "GET", "url": "{{baseUrl}}/lessons" }
     },
     {
+      "name": "Search lesson fields",
+      "request": { "method": "GET", "url": "{{baseUrl}}/lessons?search=Hendon" }
+    },
+    {
+      "name": "Get teachers",
+      "request": { "method": "GET", "url": "{{baseUrl}}/teachers" }
+    },
+    {
+      "name": "Get lessons taught by Leah Morgan",
+      "request": { "method": "GET", "url": "{{baseUrl}}/lessons?teacherId=leah-morgan" }
+    },
+    {
+      "name": "Get Art & Design enrolment",
+      "request": { "method": "GET", "url": "{{baseUrl}}/enrolment/art-and-design" }
+    },
+    {
       "name": "Save order",
       "request": {
         "method": "POST",

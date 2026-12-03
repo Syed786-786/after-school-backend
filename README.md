@@ -51,6 +51,17 @@ Create a Render Node web service from this repo's `main` branch. Include your st
 
 Import `postman/after-school.postman_collection.json` in Postman. Its `baseUrl` variable starts at `http://localhost:3000`. Change it to the Render address for the hosted demo. For Confirm order, copy the ID returned by Save order into the `orderId` variable first.
 
+## Challenge requests
+
+| Request | What it does |
+| --- | --- |
+| `GET /lessons?search=Hendon` | Matches a fragment of the topic, location, price, or available spaces in Express. |
+| `GET /teachers` | Reads first and last names from the `teacher` collection. |
+| `GET /lessons?teacherId=leah-morgan` | Returns the lessons linked to that teacher. |
+| `GET /enrolment/art-and-design` | Sums the Art & Design quantities in confirmed orders. |
+
+The lesson route accepts both `search` and `teacherId` in one request. Run `npm run seed` to add any missing starter teachers and link existing lessons that have no teacher yet.
+
 ## Lesson image sources
 
 The images illustrate the subjects. They are cropped and resized from photos under the [Pexels license](https://www.pexels.com/license/).
