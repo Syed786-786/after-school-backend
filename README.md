@@ -17,7 +17,7 @@ Open http://localhost:3000/health in your browser or Postman. Express responds w
 
 ## Load the starter lessons
 
-Copy `.env.example` to `.env` and set `MONGODB_URI` to your Atlas connection string. The default database is `cst3144_after_school`. Run `npm run seed` to insert starter lessons that are missing. Each new lesson starts with five spaces.
+Copy `.env.example` to `.env` and set `MONGODB_URI` to your Atlas connection string. The default database is `cst3144_after_school`. Run `npm run seed` to insert missing starter lessons and teachers and prepare the order collection. Each new lesson starts with five spaces.
 
 - `GET /lessons` reads the `lesson` collection through `db.js` and returns JSON.
 - `GET /images/art-and-design.webp` serves a file from `images/`. A missing image returns HTTP 404.

@@ -37,6 +37,12 @@ try {
     }
   }
 
+  try {
+    await database.createCollection('order')
+  } catch (error) {
+    if (error.codeName !== 'NamespaceExists') throw error
+  }
+
   console.log(`Added ${lessonsAdded} lessons and ${teachersAdded} teachers.`)
   console.log(`Linked ${teachersLinked} existing lessons to teachers.`)
 } catch (error) {

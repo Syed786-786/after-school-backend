@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { Router } from 'express'
 import { getDatabase } from '../db.js'
 import { isOrderId, isValidOrder } from '../validation/orders.js'
@@ -25,12 +26,23 @@ router.post('/', async (request, response) => {
   }
 
   try {
+    const orders = getDatabase().collection('order')
     // A retry uses the same ID, so it can reuse the order already saved.
-    const result = await getDatabase().collection('order').updateOne(
+    const result = await orders.updateOne(
       { _id: orderId },
       { $setOnInsert: order },
       { upsert: true },
     )
+
+    if (result.upsertedCount === 0) {
+      const savedOrder = await orders.findOne({ _id: orderId })
+      if (!savedOrder || savedOrder.name !== order.name || savedOrder.phone !== order.phone
+        || !isDeepStrictEqual(savedOrder.items, order.items)) {
+        response.status(409).json({ error: 'This order reference belongs to a different order.' })
+        return
+      }
+    }
+
     response.status(result.upsertedCount === 1 ? 201 : 200).json({ orderId })
   } catch (error) {
     console.error('Could not save the order:', error.codeName || error.name)
