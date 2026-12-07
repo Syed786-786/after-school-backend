@@ -1,37 +1,117 @@
 # After-School Lessons API
 
-Express API for the CST3144 after-school lessons coursework.
+Express API for the CST3144 after-school lessons coursework. It reads lessons and teachers from MongoDB Atlas and saves bookings for the Vue site. [Frontend repository](https://github.com/Syed786-786/after-school-vue)
 
 ## Run locally
 
-Tested with Node.js 24. Run these commands in this folder.
+You need Git, Node.js 24 with npm, and a MongoDB Atlas cluster. Use a GitHub account with access to the repository.
 
-```sh
-npm ci
-npm run dev
+1. Clone the repository and install the packages. If you already have the repo, open its folder and run `npm ci`.
+
+   ```sh
+   git clone https://github.com/Syed786-786/after-school-api.git
+   cd after-school-api
+   npm ci
+   ```
+
+2. In Atlas, create or select a database user with read and write access. Add your computer's public IP to the project's IP access list. From the cluster's **Connect** menu, choose **Drivers** and copy the connection string. Fill in the database user's password. [Atlas connection guide](https://www.mongodb.com/docs/atlas/driver-connection/)
+3. If `.env` is missing, copy the example environment file.
+
+   ```sh
+   cp .env.example .env
+   ```
+
+   Open `.env` and replace the placeholder below with your Atlas connection string. Git ignores this file.
+
+   ```dotenv
+   MONGODB_URI=your-atlas-connection-string
+   MONGODB_DB=cst3144_after_school
+   PORT=3000
+   ```
+
+4. Load the starter data. Start Express after the seed finishes successfully.
+
+   ```sh
+   npm run seed
+   npm run dev
+   ```
+
+5. Open `http://localhost:3000/health` and expect `{"status":"ok"}`. Then open `http://localhost:3000/lessons`. A fresh seed gives you ten lessons. `/health` checks Express and `/lessons` checks the database connection.
+
+Use `npm start` to run the same server without watching for file changes.
+
+## How the seed works
+
+`npm run seed` runs [scripts/seed-lessons.js](scripts/seed-lessons.js) against the cluster and database in your environment settings.
+
+| Collection | What the seed does |
+| --- | --- |
+| `teacher` | Adds the six starter teachers from `data/teachers.js` by their IDs. |
+| `lesson` | Adds the ten starter lessons from `data/lessons.js`, each with five spaces. It fills in a missing `teacherId` on an existing starter lesson. |
+| `order` | Creates the collection for bookings. It starts empty on a fresh database. |
+
+Run the seed again to add any missing starter records. It uses the record IDs to avoid duplicates and preserves the existing availability and bookings.
+
+## API endpoints
+
+Use `http://localhost:3000` locally, or the HTTPS origin of your Render service after deployment. Send JSON bodies with `Content-Type: application/json`. Leave the body empty for GET and OPTIONS.
+
+| Method and path | Request body | Success response |
+| --- | --- | --- |
+| `GET /health` | Empty | `200` with `{"status":"ok"}` |
+| `GET /lessons` | Empty. Optional `search` and `teacherId` go in the URL. | `200` with a JSON array of lessons |
+| `GET /teachers` | Empty | `200` with a JSON array of teachers |
+| `GET /enrolment/:lessonid` | Empty | `200` with the lesson ID and total booked places |
+| `GET /images/:filename` | Empty | `200` with the image file, such as `image/webp` for `/images/art-and-design.webp` |
+| `POST /orders` | Name, phone, and items. Order ID is optional. | `201` with an `orderId` for a new order. `200` for an identical retry using the same ID. |
+| `PUT /lessons` | The ID of the saved order | `200` with the order ID and `"status":"confirmed"` |
+| `PUT /lessons/:lessonId` | One or more fields to change | `200` with the lesson ID and fields saved |
+| `OPTIONS /lessons` | Empty | `204` with an empty body and CORS headers. The server handles OPTIONS on any path. |
+
+### Get lessons, teachers, and enrolment
+
+`GET /lessons` returns an array like this, with one entry shown here.
+
+```json
+[
+  {
+    "_id": "art-and-design",
+    "topic": "Art & Design",
+    "location": "Hendon",
+    "price": 24,
+    "space": 5,
+    "image": "art-and-design.webp",
+    "teacherId": "leah-morgan"
+  }
+]
 ```
 
-Open http://localhost:3000/health in your browser or Postman. Express responds with `{"status":"ok"}`.
+Try `GET /lessons?search=Hendon` to search by part of a subject, location, price, or space count. Search ignores letter case. Use `GET /lessons?teacherId=leah-morgan` to filter by teacher. You can combine them with `GET /lessons?search=Hendon&teacherId=leah-morgan`.
 
-`server.js` creates the Express app, mounts the middleware and lesson routes, and starts listening for requests. Run `npm start` to start the server without watching for file changes.
+`GET /teachers` returns an array of teachers sorted by last name and then first name. An example entry looks like this.
 
-## Load the starter lessons
+```json
+[
+  {
+    "_id": "leah-morgan",
+    "firstName": "Leah",
+    "lastName": "Morgan"
+  }
+]
+```
 
-Copy `.env.example` to `.env` and set `MONGODB_URI` to your Atlas connection string. The default database is `cst3144_after_school`. Run `npm run seed` to insert missing starter lessons and teachers and prepare the order collection. Each new lesson starts with five spaces.
+`GET /enrolment/art-and-design` counts the places in confirmed orders. A freshly seeded database returns this response.
 
-- `GET /lessons` reads the `lesson` collection through `db.js` and returns JSON.
-- `GET /images/art-and-design.webp` serves a file from `images/`. A missing image returns HTTP 404.
-- `middleware/logger.js` prints the method, path, and status of each completed request.
+```json
+{
+  "lessonId": "art-and-design",
+  "enrolment": 0
+}
+```
 
-## Checkout requests
+### Save an order with POST /orders
 
-| Request | What it does |
-| --- | --- |
-| `POST /orders` | Saves a pending order with the name, phone, lesson IDs, and quantities. Returns `201` with an `orderId` for a new order. |
-| `PUT /lessons` | Takes the `orderId` and confirms the order in a MongoDB transaction. It saves every new space value and the confirmed status together and returns `200` with `status: "confirmed"`. |
-| `PUT /lessons/:lessonId` | Sets any supplied lesson fields directly. For example, send `{"space": 7, "price": 25}` to `/lessons/art-and-design`. |
-
-To create an order in Postman, send this JSON to `POST /orders`.
+Send a body with a letters-only name, a digits-only phone string, and at least one item. Each item needs a lesson ID and a positive whole-number quantity. Use a lesson ID once per order.
 
 ```json
 {
@@ -43,24 +123,101 @@ To create an order in Postman, send this JSON to `POST /orders`.
 }
 ```
 
-Copy the returned `orderId` and send it as `{"orderId": "the-returned-id"}` to `PUT /lessons`. The Vue app displays its confirmation dialog after this request succeeds. A retry with the same order ID reuses the stored order. The request returns HTTP 409 if any item has fewer spaces than the order needs.
+The API saves the order as `pending` and returns `201 Created`. The order ID below is an example. Use the one from your response.
 
-## Render and Postman
+```json
+{
+  "orderId": "5805ac37-f241-4f05-b59c-b7b8881db67e"
+}
+```
 
-Create a Render Node web service from this repo's `main` branch. Include your student number in the service name. Use `npm ci` as the build command and `npm start` as the start command. Set `MONGODB_URI` and `MONGODB_DB=cst3144_after_school` in Render's environment settings. Render supplies the port. Check `/health` first, then `/lessons`.
+The API generates a UUID if you leave out `orderId`. Vue sends its own UUID so it can reuse the same ID if it retries. Reusing an ID with the same details returns `200`. Reusing it with different details returns `409`.
 
-Import `postman/after-school.postman_collection.json` in Postman. Its `baseUrl` variable starts at `http://localhost:3000`. Change it to the Render address for the hosted demo. For Confirm order, copy the ID returned by Save order into the `orderId` variable first.
+### Confirm the order with PUT /lessons
 
-## Challenge requests
+Send the order ID from `POST /orders` in the body.
 
-| Request | What it does |
+```json
+{
+  "orderId": "5805ac37-f241-4f05-b59c-b7b8881db67e"
+}
+```
+
+The API checks every lesson in the order. If all have enough spaces, MongoDB saves the new space counts and the confirmed status together in a transaction. The response is `200 OK`.
+
+```json
+{
+  "orderId": "5805ac37-f241-4f05-b59c-b7b8881db67e",
+  "status": "confirmed"
+}
+```
+
+If a lesson has too few spaces, the API returns `409` and the space counts stay as they were. Sending the PUT again for an already confirmed order returns `200` without subtracting the spaces again.
+
+### Edit a lesson with PUT /lessons/:lessonId
+
+Put the lesson ID in the path. For example, send this body to `PUT /lessons/art-and-design` to set the number of spaces to exactly four.
+
+```json
+{
+  "space": 4
+}
+```
+
+The API returns `200 OK` with the ID and the saved fields.
+
+```json
+{
+  "lessonId": "art-and-design",
+  "space": 4
+}
+```
+
+You can also set `topic`, `location`, `image`, `price`, and `teacherId`. A supplied teacher ID must exist. This route edits the lesson record directly. Enrolment still comes from confirmed orders.
+
+### Error responses
+
+Route errors return JSON with an `error` message, such as `{"error":"Lesson not found."}`.
+
+| Status | Meaning |
 | --- | --- |
-| `GET /lessons?search=Hendon` | Matches a fragment of the topic, location, price, or available spaces in Express. |
-| `GET /teachers` | Reads first and last names from the `teacher` collection. |
-| `GET /lessons?teacherId=leah-morgan` | Returns the lessons linked to that teacher. |
-| `GET /enrolment/art-and-design` | Sums the Art & Design quantities in confirmed orders. |
+| `400` | The request body has missing or invalid values. |
+| `404` | The requested lesson, order, or image could not be found. |
+| `409` | Availability changed or the order ID belongs to a different order. |
+| `503` | The API could not complete the database request. Check the Express or Render logs. |
 
-The lesson route accepts both `search` and `teacherId` in one request. Run `npm run seed` to add any missing starter teachers and link existing lessons that have no teacher yet.
+## Test with Postman
+
+1. Import the collection. [Postman collection](postman/after-school.postman_collection.json)
+2. Set the collection's `baseUrl` to `http://localhost:3000` or your Render HTTPS origin. Run **Health check** and **Get all lessons**.
+3. On a test database, run **Save order** and copy the returned ID into the collection's `orderId` variable. Run **Confirm order**.
+4. Run **Get all lessons** and **Get Art & Design enrolment** again to check that spaces went down and the enrolment went up by the quantity you booked.
+
+The request logger writes the method, path, and response status. For example, `POST /orders 201` means the API saved a new order.
+
+## Deploy on Render Free
+
+1. Sign in to Render and choose **New → Web Service**. Connect GitHub and grant Render access to `after-school-api`. Select that repo. [Render Web Services guide](https://render.com/docs/web-services)
+2. Enter these settings.
+
+   | Setting | Value |
+   | --- | --- |
+   | Name | Include your student number, for example `cst3144-12345678-api` |
+   | Language | Node |
+   | Branch | `main` |
+   | Root directory | Leave blank because `package.json` is at the repo root |
+   | Build command | `npm ci` |
+   | Start command | `npm start` |
+   | Instance type | **Free** |
+   | Health check path | `/health` |
+
+3. Add `MONGODB_URI` and `MONGODB_DB` in Render's environment settings. Use the Atlas connection string and database name you want the hosted API to use. Render sets `PORT`, and the repo's `.node-version` selects Node.js 24. [Render Node.js version settings](https://render.com/docs/node-version)
+4. Create the service. From the service page, open **Connect → Outbound** and add the listed IP ranges to the Atlas project's IP access list. [Render outbound IP guide](https://render.com/docs/outbound-ip-addresses)
+5. For a fresh hosted database, point your local API's `.env` at the same Atlas cluster and database as Render. Run `npm run seed` in your local terminal. [Render Free limitations](https://render.com/docs/free)
+6. When the service is live, open `https://YOUR-SERVICE.onrender.com/health` and then `https://YOUR-SERVICE.onrender.com/lessons`, replacing the example address with your own. If `/health` works and `/lessons` returns `503`, check the connection string, database user, and Atlas IP access list.
+7. Use the Render service's HTTPS origin as `baseUrl` in Postman and as `VITE_API_URL` in the frontend repository. [Frontend deployment steps](https://github.com/Syed786-786/after-school-vue#deploy-on-github-pages)
+
+Render's Free web service can sleep after 15 minutes without traffic, so the first request after a break may take longer. [Render Free service behavior](https://render.com/docs/free)
 
 ## Lesson image sources
 
