@@ -27,8 +27,8 @@ Copy `.env.example` to `.env` and set `MONGODB_URI` to your Atlas connection str
 
 | Request | What it does |
 | --- | --- |
-| `POST /orders` | Saves a pending order with the name, phone, lesson IDs, and quantities. Returns an `orderId`. |
-| `PUT /lessons` | Takes the `orderId` and confirms the order in a MongoDB transaction. It saves every new space value and the confirmed status together. |
+| `POST /orders` | Saves a pending order with the name, phone, lesson IDs, and quantities. Returns `201` with an `orderId` for a new order. |
+| `PUT /lessons` | Takes the `orderId` and confirms the order in a MongoDB transaction. It saves every new space value and the confirmed status together and returns `200` with `status: "confirmed"`. |
 | `PUT /lessons/:lessonId` | Sets any supplied lesson fields directly. For example, send `{"space": 7, "price": 25}` to `/lessons/art-and-design`. |
 
 To create an order in Postman, send this JSON to `POST /orders`.
@@ -43,7 +43,7 @@ To create an order in Postman, send this JSON to `POST /orders`.
 }
 ```
 
-Copy the returned `orderId` and send it as `{"orderId": "the-returned-id"}` to `PUT /lessons`. A retry with the same order ID reuses the stored order. The lesson update returns HTTP 409 if any item has fewer spaces than the order needs.
+Copy the returned `orderId` and send it as `{"orderId": "the-returned-id"}` to `PUT /lessons`. The Vue app displays its confirmation dialog after this request succeeds. A retry with the same order ID reuses the stored order. The request returns HTTP 409 if any item has fewer spaces than the order needs.
 
 ## Render and Postman
 
@@ -76,4 +76,3 @@ The images illustrate the subjects. They are cropped and resized from photos und
 - [Robotics](https://www.pexels.com/photo/close-up-of-a-person-connecting-electronic-components-15470540/)
 - [Science](https://www.pexels.com/photo/colorful-liquids-in-laboratory-glasswares-8326474/)
 - [Spanish](https://www.pexels.com/photo/close-up-of-mans-hand-holding-a-book-in-spanish-5937897/)
-# after-school-vue
