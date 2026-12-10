@@ -1,6 +1,6 @@
 # After-School Lessons API
 
-Express API for the CST3144 after-school lessons coursework. It reads lessons and teachers from MongoDB Atlas and saves bookings for the Vue site. [Frontend repository](https://github.com/Syed786-786/after-school-vue)
+Express API for the CST3144 after-school lessons coursework. It reads lessons and teachers from MongoDB Atlas and saves bookings for the Vue site. [Frontend repository](https://github.com/Syed786-786/after-school-frontend)
 
 ## Run locally
 
@@ -9,8 +9,8 @@ You need Git, Node.js 24 with npm, and a MongoDB Atlas cluster. Use a GitHub acc
 1. Clone the repository and install the packages. If you already have the repo, open its folder and run `npm ci`.
 
    ```sh
-   git clone https://github.com/Syed786-786/after-school-api.git
-   cd after-school-api
+   git clone https://github.com/Syed786-786/after-school-backend.git
+   cd after-school-backend
    npm ci
    ```
 
@@ -39,6 +39,17 @@ You need Git, Node.js 24 with npm, and a MongoDB Atlas cluster. Use a GitHub acc
 5. Open `http://localhost:3000/health` and expect `{"status":"ok"}`. Then open `http://localhost:3000/lessons`. A fresh seed gives you ten lessons. `/health` checks Express and `/lessons` checks the database connection.
 
 Use `npm start` to run the same server without watching for file changes.
+
+## Find your way around the code
+
+| File or folder | Purpose |
+| --- | --- |
+| `server.js` | Registers the middleware and routes, serves static files, and ends with a 404 handler. |
+| `middleware/` | Logs requests and handles cross-origin requests from the Vue app. |
+| `routes/` | Handles requests by HTTP method and path. |
+| `staticFiles/` | Holds the lesson images served at `/images/:filename`. |
+| `db.js` | Reads the MongoDB settings from the environment and shares the database connection. |
+| `postman/` | Holds the API tests and a local Postman environment. |
 
 ## How the seed works
 
@@ -182,22 +193,22 @@ Route errors return JSON with an `error` message, such as `{"error":"Lesson not 
 | Status | Meaning |
 | --- | --- |
 | `400` | The request body has missing or invalid values. |
-| `404` | The requested lesson, order, or image could not be found. |
+| `404` | The requested route, lesson, order, or image could not be found. |
 | `409` | Availability changed or the order ID belongs to a different order. |
 | `503` | The API could not complete the database request. Check the Express or Render logs. |
 
 ## Test with Postman
 
-1. Import the collection. [Postman collection](postman/after-school.postman_collection.json)
-2. Set the collection's `baseUrl` to `http://localhost:3000` or your Render HTTPS origin. Run **Health check** and **Get all lessons**.
-3. On a test database, run **Save order** and copy the returned ID into the collection's `orderId` variable. Run **Confirm order**.
-4. Run **Get all lessons** and **Get Art & Design enrolment** again to check that spaces went down and the enrolment went up by the quantity you booked.
+1. Import the collection and select the local environment. To check a hosted API, duplicate the environment and set `baseUrl` to its HTTPS origin. [Postman collection](postman/after-school.postman_collection.json) · [Local environment](postman/after-school-local.postman_environment.json)
+2. Run **Read-only checks** to check the catalogue, search, teachers, enrolment, images, and 404 responses.
+3. To run the full collection, point `baseUrl` at an API connected to a freshly seeded test database. Keep the default run order. The first folder records the starting spaces and enrolment. **Save order** passes its returned ID to **Confirm order**, and the following requests check that one place was booked.
+4. **Set exact lesson spaces** demonstrates the parameterized PUT route by setting Art & Design to three spaces. The checkout tests create a confirmed booking and change the test data each time they run.
 
 The request logger writes the method, path, and response status. For example, `POST /orders 201` means the API saved a new order.
 
 ## Deploy on Render Free
 
-1. Sign in to Render and choose **New → Web Service**. Connect GitHub and grant Render access to `after-school-api`. Select that repo. [Render Web Services guide](https://render.com/docs/web-services)
+1. Sign in to Render and choose **New → Web Service**. Connect GitHub and grant Render access to `after-school-backend`. Select that repo. [Render Web Services guide](https://render.com/docs/web-services)
 2. Enter these settings.
 
    | Setting | Value |
@@ -210,12 +221,13 @@ The request logger writes the method, path, and response status. For example, `P
    | Start command | `npm start` |
    | Instance type | **Free** |
    | Health check path | `/health` |
+   | Auto-Deploy | **On Commit** |
 
 3. Add `MONGODB_URI` and `MONGODB_DB` in Render's environment settings. Use the Atlas connection string and database name you want the hosted API to use. Render sets `PORT`, and the repo's `.node-version` selects Node.js 24. [Render Node.js version settings](https://render.com/docs/node-version)
 4. Create the service. From the service page, open **Connect → Outbound** and add the listed IP ranges to the Atlas project's IP access list. [Render outbound IP guide](https://render.com/docs/outbound-ip-addresses)
 5. For a fresh hosted database, point your local API's `.env` at the same Atlas cluster and database as Render. Run `npm run seed` in your local terminal. [Render Free limitations](https://render.com/docs/free)
 6. When the service is live, open `https://YOUR-SERVICE.onrender.com/health` and then `https://YOUR-SERVICE.onrender.com/lessons`, replacing the example address with your own. If `/health` works and `/lessons` returns `503`, check the connection string, database user, and Atlas IP access list.
-7. Use the Render service's HTTPS origin as `baseUrl` in Postman and as `VITE_API_URL` in the frontend repository. [Frontend deployment steps](https://github.com/Syed786-786/after-school-vue#deploy-on-github-pages)
+7. Use the Render service's HTTPS origin as `baseUrl` in Postman and as `VITE_API_URL` in the frontend repository. [Frontend deployment steps](https://github.com/Syed786-786/after-school-frontend#deploy-on-github-pages)
 
 Render's Free web service can sleep after 15 minutes without traffic, so the first request after a break may take longer. [Render Free service behavior](https://render.com/docs/free)
 

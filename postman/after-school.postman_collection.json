@@ -4,80 +4,405 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000" },
-    { "key": "orderId", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "startingSpaces",
+      "value": ""
+    },
+    {
+      "key": "startingEnrolment",
+      "value": ""
+    }
   ],
   "item": [
     {
-      "name": "Health check",
-      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
-    },
-    {
-      "name": "Get all lessons",
-      "request": { "method": "GET", "url": "{{baseUrl}}/lessons" }
-    },
-    {
-      "name": "Search lesson fields",
-      "request": { "method": "GET", "url": "{{baseUrl}}/lessons?search=Hendon" }
-    },
-    {
-      "name": "Get teachers",
-      "request": { "method": "GET", "url": "{{baseUrl}}/teachers" }
-    },
-    {
-      "name": "Get lessons taught by Leah Morgan",
-      "request": { "method": "GET", "url": "{{baseUrl}}/lessons?teacherId=leah-morgan" }
-    },
-    {
-      "name": "Get Art & Design enrolment",
-      "request": { "method": "GET", "url": "{{baseUrl}}/enrolment/art-and-design" }
-    },
-    {
-      "name": "Save order",
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "url": "{{baseUrl}}/orders",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"name\": \"Taylor\",\n  \"phone\": \"0123456789\",\n  \"items\": [{ \"lessonId\": \"art-and-design\", \"quantity\": 1 }]\n}",
-          "options": { "raw": { "language": "json" } }
+      "name": "Read-only checks",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Express is healthy\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.equal(\"ok\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get all lessons",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lessons"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"startingSpaces\");",
+                    "pm.test(\"At least ten lessons load, including the Art & Design fixture\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const lessons = pm.response.json();",
+                  "  pm.expect(Array.isArray(lessons)).to.equal(true);",
+                    "  pm.expect(lessons.length).to.be.at.least(10);",
+                  "  const lesson = lessons.find((item) => item._id === \"art-and-design\");",
+                  "  pm.expect(Boolean(lesson)).to.equal(true);",
+                  "  pm.expect(typeof lesson.topic).to.equal(\"string\");",
+                  "  pm.expect(typeof lesson.location).to.equal(\"string\");",
+                  "  pm.expect(typeof lesson.price).to.equal(\"number\");",
+                  "  pm.expect(Number.isSafeInteger(lesson.space)).to.equal(true);",
+                  "  pm.collectionVariables.set(\"startingSpaces\", String(lesson.space));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search lesson fields",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lessons?search=Hendon"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                    "pm.test(\"The search returns lessons matching Hendon\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const lessons = pm.response.json();",
+                    "  pm.expect(lessons.some((lesson) => lesson._id === \"art-and-design\")).to.equal(true);",
+                    "  const matchesHendon = ({ topic, location, price, space }) =>",
+                    "    [topic, location, price, space].some((value) => String(value).toLowerCase().includes(\"hendon\"));",
+                    "  pm.expect(lessons.every(matchesHendon)).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get teachers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/teachers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"The teachers include Leah Morgan\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const teacher = pm.response.json().find((item) => item._id === \"leah-morgan\");",
+                  "  pm.expect(Boolean(teacher)).to.equal(true);",
+                  "  pm.expect(teacher.firstName).to.equal(\"Leah\");",
+                  "  pm.expect(teacher.lastName).to.equal(\"Morgan\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get lessons taught by Leah Morgan",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lessons?teacherId=leah-morgan"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Every returned lesson is taught by Leah Morgan\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const lessons = pm.response.json();",
+                  "  pm.expect(lessons.length > 0).to.equal(true);",
+                  "  pm.expect(lessons.every((lesson) => lesson.teacherId === \"leah-morgan\")).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Art & Design enrolment",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/enrolment/art-and-design"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"startingEnrolment\");",
+                  "pm.test(\"Enrolment is a count of confirmed places\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result.lessonId).to.equal(\"art-and-design\");",
+                  "  pm.expect(Number.isSafeInteger(result.enrolment) && result.enrolment >= 0).to.equal(true);",
+                  "  pm.collectionVariables.set(\"startingEnrolment\", String(result.enrolment));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Load lesson image",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/images/art-and-design.webp"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"The server returns a WebP lesson image\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.equal(\"image/webp\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Show missing image error",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/images/missing.webp"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"A missing image returns its own 404 response\", () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().error).to.equal(\"Lesson image not found.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown API path",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/not-a-route"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"The final middleware returns a JSON 404\", () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().error).to.equal(\"Route not found.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
-      }
+      ]
     },
     {
-      "name": "Confirm order",
-      "request": {
-        "method": "PUT",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "url": "{{baseUrl}}/lessons",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"orderId\": \"{{orderId}}\"\n}",
-          "options": { "raw": { "language": "json" } }
+      "name": "Checkout and update tests",
+      "item": [
+        {
+          "name": "Save order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Taylor\",\n  \"phone\": \"0123456789\",\n  \"items\": [{ \"lessonId\": \"art-and-design\", \"quantity\": 1 }]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"orderId\");",
+                  "pm.test(\"POST creates an order and returns its ID\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const orderId = pm.response.json().orderId;",
+                  "  pm.expect(typeof orderId).to.equal(\"string\");",
+                  "  pm.expect(orderId.length > 0).to.equal(true);",
+                  "  pm.collectionVariables.set(\"orderId\", orderId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm order",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/lessons",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PUT confirms the order saved by POST\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result.orderId).to.equal(pm.collectionVariables.get(\"orderId\"));",
+                  "  pm.expect(result.status).to.equal(\"confirmed\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify booked space",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/lessons"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"The booking used exactly one place\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const lesson = pm.response.json().find((item) => item._id === \"art-and-design\");",
+                  "  pm.expect(lesson.space).to.equal(Number(pm.collectionVariables.get(\"startingSpaces\")) - 1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify confirmed enrolment",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/enrolment/art-and-design"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Enrolment increased by one place\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result.enrolment).to.equal(Number(pm.collectionVariables.get(\"startingEnrolment\")) + 1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set exact lesson spaces",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/lessons/art-and-design",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"space\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PUT can set availability to an exact value\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result.lessonId).to.equal(\"art-and-design\");",
+                  "  pm.expect(result.space).to.equal(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
-      }
-    },
-    {
-      "name": "Set exact lesson spaces",
-      "request": {
-        "method": "PUT",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "url": "{{baseUrl}}/lessons/art-and-design",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"space\": 4\n}",
-          "options": { "raw": { "language": "json" } }
-        }
-      }
-    },
-    {
-      "name": "Load lesson image",
-      "request": { "method": "GET", "url": "{{baseUrl}}/images/art-and-design.webp" }
-    },
-    {
-      "name": "Show missing image error",
-      "request": { "method": "GET", "url": "{{baseUrl}}/images/missing.webp" }
+      ]
     }
   ]
 }

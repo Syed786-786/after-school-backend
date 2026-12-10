@@ -9,13 +9,13 @@ import teachers from './routes/teachers.js'
 
 const app = express()
 const port = Number(process.env.PORT || 3000)
-const imagesDirectory = fileURLToPath(new URL('./images/', import.meta.url))
+const staticFilesDirectory = fileURLToPath(new URL('./staticFiles/', import.meta.url))
 
 app.use(logger)
 app.use(cors)
 app.use(express.json())
 
-app.use('/images', express.static(imagesDirectory))
+app.use('/images', express.static(staticFilesDirectory))
 app.use('/images', (request, response) => {
   response.status(404).json({ error: 'Lesson image not found.' })
 })
@@ -27,6 +27,10 @@ app.use('/enrolment', enrolment)
 
 app.get('/health', (request, response) => {
   response.json({ status: 'ok' })
+})
+
+app.use((request, response) => {
+  response.status(404).json({ error: 'Route not found.' })
 })
 
 app.listen(port, (error) => {
